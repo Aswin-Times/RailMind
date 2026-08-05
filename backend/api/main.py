@@ -232,7 +232,7 @@ async def get_dept_tasks_api():
 
 # REST Endpoint: POST /api/dept-tasks/{id}/resolve - Mark task resolved
 @app.post("/api/dept-tasks/{id}/resolve")
-async def resolve_task_api(id: str):
+async def resolve_task_api(id: str, admin: str = Depends(verify_admin)):
     try:
         modified_count = await db_client.resolve_department_task(id)
         return {"status": "resolved", "modified_count": modified_count}
@@ -360,7 +360,7 @@ async def run_single_agent_iteration():
         print(f"[RAILMIND] Immediate agent loop iteration failed: {e}")
 
 @app.post("/api/simulate-anomaly")
-async def simulate_anomaly_api(data: dict):
+async def simulate_anomaly_api(data: dict, admin: str = Depends(verify_admin)):
     train_number = data.get("train_number")
     delay_minutes = data.get("delay_minutes", 0)
     status = data.get("status", "Delayed")
@@ -378,7 +378,7 @@ async def simulate_anomaly_api(data: dict):
     return {"status": "anomaly_injected", "train_number": train_number}
 
 @app.post("/api/reset-simulation")
-async def reset_simulation_api():
+async def reset_simulation_api(admin: str = Depends(verify_admin)):
     from ..services.railways_api import SIMULATED_OVERRIDES
     SIMULATED_OVERRIDES.clear()
     
