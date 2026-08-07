@@ -170,17 +170,6 @@ def parse_rapidapi_train_for_agent(data: dict, train_number: str) -> dict:
     lat = coords["lat"]
     lng = coords["lng"]
     
-    # Add time-seeded sinusoidal drift (approx. 5km) for live demo feel
-    import math, time
-    try:
-        t_num_int = int(t_num)
-    except:
-        t_num_int = 0
-    drift_lat = 0.04 * math.sin(time.time() / 180.0 + t_num_int * 1.5)
-    drift_lng = 0.04 * math.cos(time.time() / 180.0 + t_num_int * 1.5)
-    lat += drift_lat
-    lng += drift_lng
-        
     return {
         "train_number": t_num,
         "train_name": t_name,
@@ -759,6 +748,7 @@ def get_dynamic_position_and_status(train_number: str) -> dict:
         "speed": speed,
         "lat": lat,
         "lng": lng,
+        "is_simulated_position": True,
         "route_stops": route_stops_coords
     }
 
@@ -1074,17 +1064,6 @@ def parse_train_for_agent(data: dict, train_number: str) -> dict:
     lat = coords["lat"]
     lng = coords["lng"]
 
-    # Add time-seeded sinusoidal drift (approx. 5km) for live demo feel
-    import math, time
-    try:
-        t_num_int = int(train_number)
-    except:
-        t_num_int = 0
-    drift_lat = 0.04 * math.sin(time.time() / 180.0 + t_num_int * 1.5)
-    drift_lng = 0.04 * math.cos(time.time() / 180.0 + t_num_int * 1.5)
-    lat += drift_lat
-    lng += drift_lng
-    
     return {
         "train_number": train_number,
         "train_name": data.get("TrainNumber", train_number),
