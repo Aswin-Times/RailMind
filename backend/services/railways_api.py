@@ -905,6 +905,28 @@ async def _get_live_train_status_impl(train_number: str) -> dict:
         if db_data:
             return db_data
 
+    # 1. Primary Official Integration: RapidAPI IRCTC API (when API key configured)
+    if RAPIDAPI_KEY and RAPIDAPI_KEY not in ["", "your_key_here", "mock_key"]:
+        url = f"https://{RAPIDAPI_HOST}/api/v1/liveTrainStatus"
+        params = {"trainNo": train_number, "startDay": "0"}
+        headers = {
+            "x-rapidapi-key": RAPIDAPI_KEY,
+            "x-rapidapi-host": RAPIDAPI_HOST
+        }
+        try:
+            async with httpx.AsyncClient(timeout=10) as client:
+                response = await client.get(url, params=params, headers=headers)
+                if response.status_code == 200:
+                    data = response.json()
+                    if data.get("status") is True:
+                        return parse_rapidapi_train_for_agent(data, train_number)
+        except Exception as e:
+            print(f"[RAILMIND] RapidAPI error for {train_number}: {e}")
+
+    # 2. Best-effort Fallback: NTES Web Scraper
+    # DISCLAIMER: enquiry.indianrail.gov.in is an unofficial, undocumented web endpoint.
+    # It is included strictly as a best-effort demonstration fallback for non-production environments
+    # and may break or violate site terms of service if deployed to production.
     url = f"https://enquiry.indianrail.gov.in/ntes/NTES"
     params = {"action": "getTrainData", "trainNo": train_number}
     headers = {
@@ -922,23 +944,6 @@ async def _get_live_train_status_impl(train_number: str) -> dict:
                     return parse_ntes_train_for_agent(data, train_number)
     except Exception as e:
         print(f"[RAILMIND] NTES API error for {train_number}: {e}")
-
-    if RAPIDAPI_KEY and RAPIDAPI_KEY not in ["", "your_key_here", "mock_key"]:
-        url = f"https://{RAPIDAPI_HOST}/api/v1/liveTrainStatus"
-        params = {"trainNo": train_number, "startDay": "0"}
-        headers = {
-            "x-rapidapi-key": RAPIDAPI_KEY,
-            "x-rapidapi-host": RAPIDAPI_HOST
-        }
-        try:
-            async with httpx.AsyncClient(timeout=10) as client:
-                response = await client.get(url, params=params, headers=headers)
-                if response.status_code == 200:
-                    data = response.json()
-                    if data.get("status") is True:
-                        return parse_rapidapi_train_for_agent(data, train_number)
-        except Exception as e:
-            print(f"[RAILMIND] RapidAPI error for {train_number}: {e}")
 
     # Fallback to IndianRailAPI
     if RAILWAYS_API_KEY and RAILWAYS_API_KEY not in ["", "your_key_here", "mock_key"]:

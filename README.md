@@ -107,6 +107,18 @@ RailMind operates on an autonomous LangGraph pipeline, pulling telemetry, analyz
 
 ---
 
+## 📡 Data Ingestion Sources (Priority Order)
+
+RailMind ingests train status and telemetry using a multi-tiered strategy:
+
+1. **RapidAPI IRCTC API** *(Primary Official Integration)*: When `RAPIDAPI_KEY` is configured, status is pulled directly from the official RapidAPI endpoint.
+2. **NTES Web Endpoint** *(Unofficial Best-Effort Fallback)*: Queries `enquiry.indianrail.gov.in`. Note: This is an unofficial, undocumented web endpoint intended strictly for demonstration/testing fallback, and should not be used for production deployments.
+3. **IndianRailAPI** *(Configured Fallback)*: Uses encrypted HTTPS calls when `RAILWAYS_API_KEY` is provided.
+4. **Deutsche Bahn API (transport.rest)**: Real-time European transit API used for international route testing.
+5. **Local Telemetry Engine** *(Offline Demo Mode)*: Deterministic timetable engine running real IST schedules and synthetic position rendering for offline demo environments.
+
+---
+
 ## ⚙️ Setup Instructions
 
 ### Prerequisites
