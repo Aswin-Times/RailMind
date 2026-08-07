@@ -123,19 +123,14 @@ def generate_dynamic_fallback(anomaly: dict, anomaly_type: str = None, errors: l
         sms = f"[RailMind Alert] Train {train_number} is running late by {delay_minutes} minutes near {current_station}."
         reroute = f"Dijkstra Detour via secondary corridor line to bypass slot congestion at {current_station}"
         
-    import random
-    import hashlib
-    # Generate a deterministic but varied confidence score based on anomaly data
-    seed_val = int(hashlib.md5(f"{train_number}{current_station}{anomaly_type}".encode()).hexdigest()[:8], 16)
-    random.seed(seed_val)
-    confidence_score = round(random.uniform(87.4, 97.9), 1)
+    confidence_score = None
     
     reasoning_steps = [
         f"[1/5] TELEMETRY_INGESTION: Received live telemetry for Train {train_number} at {current_station}",
         f"[2/5] ANOMALY_DETECTION: {anomaly_type.upper()} anomaly classified — severity={severity}, delay={delay_minutes}m",
-        f"[3/5] GRAPH_REASONING: Running multi-tool LangGraph supervisor chain...",
-        f"[4/5] ROUTE_OPTIMIZATION: Dijkstra pathfinding completed. Bypass route validated.",
-        f"[5/5] DECISION_COMMIT: Mitigation plan accepted with {confidence_score}% confidence.",
+        f"[3/5] GRAPH_REASONING: Fallback template engine engaged (no LLM key active).",
+        f"[4/5] ROUTE_OPTIMIZATION: Local pathfinding fallback loaded.",
+        f"[5/5] DECISION_COMMIT: Static operational mitigation template served.",
     ]
     
     return {
@@ -148,7 +143,8 @@ def generate_dynamic_fallback(anomaly: dict, anomaly_type: str = None, errors: l
         "incident_summary": summary,
         "reroute_plan": reroute,
         "confidence_score": confidence_score,
-        "reasoning_steps": reasoning_steps
+        "reasoning_steps": reasoning_steps,
+        "is_fallback": True
     }
 
 async def reason_with_ai(anomalies: list, errors: list = None) -> dict:

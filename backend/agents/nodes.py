@@ -530,7 +530,8 @@ def generate_mock_json_fallback(prompt: str, state: AgentState) -> dict:
                 "Hold non-essential freight traffic at outer signal block cabin of CNB.",
                 "Reroute oncoming express services via secondary chord bypass loop."
             ],
-            "confidence": 0.94
+            "confidence": None,
+            "is_fallback": True
         }
 
     is_perception = "STEP 1 - PERCEIVE" in prompt
@@ -540,7 +541,8 @@ def generate_mock_json_fallback(prompt: str, state: AgentState) -> dict:
             "situation": "Network stress on 2 corridors. Not cascade yet. Individual responses needed.",
             "is_cascade": False,
             "affected_corridor": "Delhi-Howrah Corridor",
-            "severity_assessment": "medium"
+            "severity_assessment": "medium",
+            "is_fallback": True
         }
     else:
         return {
@@ -564,7 +566,8 @@ def generate_mock_json_fallback(prompt: str, state: AgentState) -> dict:
             ],
             "passenger_impact": "847 passengers affected",
             "estimated_recovery_time": "30 minutes",
-            "confidence": 0.94
+            "confidence": None,
+            "is_fallback": True
         }
 
 async def call_gemini(prompt: str, state: AgentState = None) -> dict:

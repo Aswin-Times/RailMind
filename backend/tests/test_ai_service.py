@@ -43,7 +43,6 @@ async def test_reason_with_ai_fallback_exception(mock_generate_content):
     mock_generate_content.side_effect = Exception("API Error")
 
     anomalies = [{"train_name": "Test Train", "train_number": "123", "delay_minutes": 10}]
-    try:
-        result = await reason_with_ai(anomalies)
-    except Exception:
-        pass
+    result = await reason_with_ai(anomalies)
+    assert result.get("is_fallback") is True
+    assert result.get("confidence_score") is None
