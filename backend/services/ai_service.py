@@ -99,12 +99,12 @@ def generate_dynamic_fallback(anomaly: dict, anomaly_type: str = None, errors: l
         reroute = f"N/A - Train cancelled at {current_station}"
     elif "conflict" in anomaly_type:
         if errors and len(errors) > 0:
-            title = f"SELF-CORRECTED: Scheduling Conflict Solved for Train {train_number} at {current_station}"
-            summary = f"Train {train_number} ({train_name}) scheduling conflict at {current_station} has been autonomously resolved by the RailMind supervisor. Alternate slot assignment confirmed."
+            title = f"RETRY FALLBACK: Mitigating Conflict for Train {train_number} at {current_station}"
+            summary = f"Supervisor detected errors in initial reasoning for Train {train_number} ({train_name}). Re-evaluating slot assignment at {current_station} using template fallback."
             maintenance = f"Clear active track section points at {current_station} outer signal tower."
             operations = f"Coordinate bypass routing slot via southern corridor avoiding platform lines."
-            station = f"PA Announcement: Train {train_number} {train_name} scheduling conflict has been solved."
-            sms = f"[RailMind Alert] Autonomous routing conflict resolved for Train {train_number}."
+            station = f"PA Announcement: Train {train_number} {train_name} scheduling conflict updated."
+            sms = f"[RailMind Alert] Routing plan updated for Train {train_number} after supervisor review."
             reroute = f"Dijkstra Detour bypass via southern loop corridor"
         else:
             title = f"CONFLICT: Track Block Segment Dispute for Train {train_number} at {current_station}"
