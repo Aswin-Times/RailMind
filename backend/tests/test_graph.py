@@ -100,3 +100,41 @@ async def test_supervisor_self_correction():
     assert "errors" in new_state
     assert len(new_state["errors"]) > 0
     assert "Kanpur" in new_state["errors"][0]
+
+@pytest.mark.asyncio
+async def test_supervisor_execution_order():
+    from backend.agents.nodes import supervisor_node
+    state: AgentState = {
+        "raw_train_data": [],
+        "anomalies": [{"train_number": "12301"}],
+        "claude_reasoning": json.dumps({"incident_title": "Test"}),
+        "reroute_plan": "Bypass route",
+        "department_tasks": [],
+        "sms_alerts_sent": [],
+        "incident_report": None,
+        "loop_count": 0,
+        "should_continue": True,
+        "last_api_call": "",
+        "railways_latency_ms": 0,
+        "ai_latency_ms": 100,
+        "processed_trains": [],
+        "errors": [],
+        "next_node": "",
+        "last_node_executed": "reroute_node",
+        "messages": [],
+        "tools_used": []
+    }
+    
+    # 1. Without department tasks -> coordination_node
+    step1 = await supervisor_node(state)
+    assert step1.get("next_node") == "coordination_node"
+    
+    # 2. With department tasks, without sms -> alert_node
+    state["department_tasks"] = [{"department": "maintenance", "task_description": "Fix track"}]
+    step2 = await supervisor_node(state)
+    assert step2.get("next_node") == "alert_node"
+    
+    # 3. With sms sent -> report_node
+    state["sms_alerts_sent"] = ["SM12345"]
+    step3 = await supervisor_node(state)
+    assert step3.get("next_node") == "report_node"
