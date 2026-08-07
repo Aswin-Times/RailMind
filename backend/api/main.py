@@ -273,7 +273,7 @@ async def get_system_status():
 
     return {
         "agent_status": "ACTIVE",
-        "model": "Gemini 2.0 Flash (primary) / Claude (fallback)",
+        "model": "Claude 3.5 Sonnet (primary) / Fallback Engine",
         "railways_api": railways_status,
         "twilio_sms": twilio_status,
         "mongodb": mongo_status,

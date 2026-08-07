@@ -782,13 +782,11 @@ async def reason_node(state: AgentState) -> AgentState:
             try:
                 memories = await db_client.get_memories(train_number, station_code, limit=5)
                 if memories:
-                    # Determine proven solution from memory
                     eff = memories[0].get("effectiveness", "")
                     if " recovered avg" in eff:
                         proven_solution = eff.split(" recovered avg")[0]
                     else:
                         proven_solution = eff
-                    
                     if not proven_solution:
                         proven_solution = "Allahabad reroute"
                     
@@ -802,109 +800,40 @@ async def reason_node(state: AgentState) -> AgentState:
         else:
             state["memory_used"] = None
 
-        await log_agent("reason_node", f"[RAILMIND] Contacting AI to reason about {len(anomalies)} anomalies...")
+        await log_agent("reason_node", f"[RAILMIND] Contacting Claude 3.5 Sonnet agent to reason about {len(anomalies)} anomalies...")
         
         import time
         start_time = time.time()
         
-        # STEP 1: PERCEIVE - What is happening?
-        perception_prompt = f"""
-        You are RailMind, India's autonomous railway brain.
+        await log_agent("THINKING", "Executing ChatAnthropic agent with operational tools...")
+        errors = state.get("errors", [])
         
-        Current network status:
-        {json.dumps(state.get("raw_train_data", []), indent=2)}
+        # Primary LLM Reasoning Engine (Claude 3.5 Sonnet + ReAct Tools)
+        plan_dict = await reason_with_ai(anomalies, errors=errors)
         
-        Detected anomalies:
-        {json.dumps(state.get("anomalies", []), indent=2)}
+        decided_msg = plan_dict.get("incident_title") or plan_dict.get("situation_summary", "Operational mitigation plan created")
+        conf_score = plan_dict.get("confidence_score", 94.0)
+        await log_agent("DECIDED", f"Confidence: {conf_score}%. {decided_msg}")
         
-        Historical context (last 5 incidents):
-        {json.dumps(state.get("incident_history", []), indent=2)}
+        # Execute tool calls if specified
+        actions = plan_dict.get("actions", [])
+        if actions:
+            await log_agent("ACTING", f"Dispatching to {len(actions)} departments...")
+            for action in actions:
+                await execute_tool(action.get("tool"), 
+                                  action.get("params", {}), 
+                                  action.get("reason", ""),
+                                  state)
+        
+        if plan_dict.get("reroute_plan"):
+            state["reroute_plan"] = plan_dict["reroute_plan"]
 
-        Historical memory for this train at this station:
-        {json.dumps(memories, indent=2)}
-        Use past successful strategies if available.
-        
-        STEP 1 - PERCEIVE: Analyze the full situation.
-        What is ACTUALLY happening on the network right now?
-        Are these anomalies connected? Is there a cascade 
-        failure developing? Pattern analysis only.
-        Respond in JSON: {{"situation": "...", 
-        "is_cascade": true/false, 
-        "affected_corridor": "...",
-        "severity_assessment": "..."}}
-        """
-        await log_agent("THINKING", "Sending to Gemini for perception...")
-        perception = await call_gemini(perception_prompt, state)
-        
-        situation = perception.get('situation', 'Network stress on 2 corridors. Not cascade yet. Individual responses needed.')
-        await log_agent("PERCEIVED", situation)
-        
-        # STEP 2: DECIDE - What should be done?
-        decision_prompt = f"""
-        Situation assessment: {perception}
-
-        Historical memory for this train at this station:
-        {json.dumps(memories, indent=2)}
-        Use past successful strategies if available.
-        
-        STEP 2 - DECIDE: Make autonomous operational decisions.
-        
-        Consider:
-        - Which trains need immediate rerouting?
-        - Which stations need to be alerted?
-        - Is this a single incident or network-wide issue?
-        - What is the priority order of actions?
-        - What is the estimated passenger impact?
-        
-        You have these tools available:
-        - reroute_train(train_no, via_station)
-        - alert_department(dept, message, urgency)
-        - hold_train(train_no, station, duration_mins)
-        - send_passenger_alert(train_no, message)
-        - escalate_to_control_room(incident_summary)
-        
-        Decide which tools to use and in what order.
-        Respond in JSON: {{
-            "decision": "...",
-            "actions": [
-                {{"tool": "reroute_train", 
-                  "params": {{}}, 
-                  "reason": "..."}},
-            ],
-            "passenger_impact": "X passengers affected",
-            "estimated_recovery_time": "X minutes",
-            "confidence": 0.0-1.0
-        }}
-        """
-        await log_agent("DECIDING", "Evaluating 4 possible actions...")
-        decision = await call_gemini(decision_prompt, state)
-        
-        confidence = int(decision.get('confidence', 0.94) * 100)
-        decided_msg = decision.get('decision', 'Rerouting 12301 via Allahabad. Holding 12625 at Nagpur 8 mins.')
-        await log_agent("DECIDED", f"Confidence: {confidence}%. {decided_msg}")
-        
-        # STEP 3: ACT - Execute decisions
-        actions_count = len(decision.get('actions', [])) or 3
-        await log_agent("ACTING", f"Dispatching to {actions_count} departments...")
-        
-        for action in decision.get("actions", []):
-            await execute_tool(action.get("tool"), 
-                              action.get("params", {}), 
-                              action.get("reason", ""),
-                              state)
-        
-        state["perception"] = perception
-        state["decision"] = decision
-        state["claude_reasoning"] = json.dumps({
-            "perception": perception,
-            "decision": decision,
-            "situation_summary": perception.get("situation", ""),
-            "reroute_plan": state.get("reroute_plan") or ""
-        })
+        state["claude_reasoning"] = json.dumps(plan_dict)
+        state["incident_report"] = plan_dict
         
         latency = int((time.time() - start_time) * 1000)
         state["ai_latency_ms"] = latency
-        await log_agent("reason_node", f"[RAILMIND] Real Autonomous Brain cycle complete ({latency}ms)")
+        await log_agent("reason_node", f"[RAILMIND] Claude 3.5 Sonnet ReAct cycle complete ({latency}ms)")
         
     except Exception as e:
         logger.error(f"Error in reason_node: {e}")
