@@ -90,3 +90,10 @@ def test_fallback_of_current_station_name():
     }
     result = parse_rapidapi_train_for_agent(data, "12345")
     assert result["current_station"] == "Unknown"
+
+def test_mock_train_delay_stability():
+    from backend.services.railways_api import get_dynamic_position_and_status
+    t1 = get_dynamic_position_and_status("12301")
+    t2 = get_dynamic_position_and_status("12301")
+    assert t1["delay_minutes"] == t2["delay_minutes"]
+    assert t1["delay_minutes"] == 45

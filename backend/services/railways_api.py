@@ -698,7 +698,7 @@ def get_dynamic_position_and_status(train_number: str) -> dict:
     distance_next = f"{round((1.0 - local_progress) * seg_dist_km, 1)} KM"
 
     base_delay = base.get("delay", 0)
-    delay = max(0, base_delay + int(15 * math.sin(time.time() / 45.0 + hash_val)))
+    delay = max(0, base_delay)
     
     override = SIMULATED_OVERRIDES.get(train_number)
     if override and "delay_minutes" in override:
